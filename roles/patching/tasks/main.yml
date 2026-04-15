@@ -1,0 +1,31 @@
+---
+- name: "Patching: Update Packages (Ubuntu)"
+  apt:
+    upgrade: dist
+    update_cache: yes
+  when: ansible_pkg_mgr == "apt"
+
+- name: "Patching: Update Packages (Amazon/RHEL)"
+  dnf:
+    name: "*"
+    state: latest
+  when: ansible_pkg_mgr == "dnf" or ansible_pkg_mgr == "yum"
+
+- name: "Patching: Check for Reboot (Ubuntu)"
+  stat:
+    path: /var/run/reboot-required
+  register: ubuntu_reboot
+  when: ansible_pkg_mgr == "apt"
+
+- name: "Patching: Check for Reboot (RHEL/Amazon)"
+  command: needs-restarting -r
+  register: rhel_reboot
+  ignore_errors: yes
+  changed_when: false
+  when: ansible_pkg_mgr == "dnf" or ansible_pkg_mgr == "yum"
+
+- name: "Patching: Final Reboot"
+  reboot:
+  when: >
+    (ansible_pkg_mgr == "apt" and ubuntu_reboot.stat.exists) or
+    (ansible_pkg_mgr != "apt" and rhel_reboot.rc is defined and rhel_reboot.rc != 0)

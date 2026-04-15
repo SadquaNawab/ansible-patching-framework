@@ -1,0 +1,9 @@
+---
+- name: Automated Multi-OS Patching Framework
+  hosts: all
+  become: yes
+  serial: 1
+  roles:
+    - pre_checks
+    - patching
+    - post_checks

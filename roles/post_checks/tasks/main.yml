@@ -1,0 +1,25 @@
+---
+- name: "Post-flight: Ensure SSH is responding"
+  wait_for_connection:
+    timeout: 300
+
+- name: "Post-flight: Verify system is healthy"
+  command: systemctl is-system-running
+  register: system_status
+  failed_when: false
+  changed_when: false
+
+- name: "Post-flight: Check Uptime"
+  command: uptime -p
+  register: server_uptime
+  changed_when: false
+
+- name: "Post-flight: Generate Patching Summary"
+  debug:
+    msg: 
+      - "--- FINAL REPORT ---"
+      - "Host: {{ inventory_hostname }}"
+      - "OS Family: {{ ansible_os_family }}"
+      - "System State: {{ system_status.stdout }}"
+      - "Uptime: {{ server_uptime.stdout }}"
+      - "--------------------"

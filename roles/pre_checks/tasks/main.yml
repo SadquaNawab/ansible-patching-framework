@@ -1,0 +1,18 @@
+---
+- name: "Pre-check: Verify Disk Space"
+  assert:
+    that: "{{ (item.size_available / item.size_total) > 0.10 }}"
+  loop: "{{ ansible_mounts }}"
+  when: item.mount == "/"
+
+- name: "Pre-check: Check if APT lock file exists"
+  stat:
+    path: /var/lib/dpkg/lock-frontend
+  register: lock_file
+
+- name: "Pre-check: Check for active process only if file exists"
+  shell: "fuser /var/lib/dpkg/lock-frontend"
+  register: apt_status
+  ignore_errors: yes
+  changed_when: false
+  when: lock_file.stat.exists
